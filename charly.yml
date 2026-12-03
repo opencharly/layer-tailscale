@@ -43,14 +43,6 @@ tailscale:
             - run: command=systemctl enable tailscaled.service 2>/dev/null || true
               run_as: root
               command: systemctl enable tailscaled.service 2>/dev/null || true
-            - check: the 26.04 guest's tailscale repo names the resolute suite, not a stale one
-              # The assertion that FAILS without the ubuntu-26.04 section: an ubuntu:26.04 image
-              # matches no other versioned distro section, so without it the repo file either does
-              # not exist or still names `noble`. Variable-free on purpose - a check step resolves
-              # only the runner's auto-exported names, so `$VERSION_CODENAME` is a DEAD assertion.
-              command: grep -q 'pkgs[.]tailscale[.]com/stable/ubuntu resolute' /etc/apt/sources.list.d/tailscale.list
-              run_as: root
-              exclude_distro: [ubuntu:24.04, ubuntu-24.04, debian, debian-13, fedora, arch]
             - check: the tailscale CLI is installed and executable at /usr/bin/tailscale
               file:
                 file: /usr/bin/tailscale
@@ -97,11 +89,18 @@ tailscale-suite-test:
             release the org now defaults to. Its plan asserts the apt repo the candy declares;
             `check-tailscale-suite-pod` drives it as a disposable target. Together they are the
             build-scope gate this repo did not have before opencharly/layer-tailscale#6.
-        # ADE wants a box to have a plan; R2 forbids spelling the assertion twice. `include:`
-        # satisfies both: the box COMPOSES the candy's plan instead of copying its command, so
-        # there is one predicate and the box still reports it when built on its own.
+        # The suite assertion is a fact of the ubuntu-26.04 arm only, so it lives on this
+        # 26.04-only box rather than in the candy's plan, which every distro and every venue
+        # composing the candy runs. `include:` composes the candy's distro-neutral checks.
         plan:
             - include: candy:tailscale
+            - check: the 26.04 guest's tailscale repo names the resolute suite, not a stale one
+              # The assertion that FAILS without the ubuntu-26.04 section: an ubuntu:26.04 image
+              # matches no other versioned distro section, so without it the repo file either does
+              # not exist or still names `noble`. Variable-free on purpose - a check step resolves
+              # only the runner's auto-exported names, so `$VERSION_CODENAME` is a DEAD assertion.
+              command: grep -q 'pkgs[.]tailscale[.]com/stable/ubuntu resolute' /etc/apt/sources.list.d/tailscale.list
+              run_as: root
         base: ubuntu:26.04
         build:
             - deb
@@ -122,6 +121,6 @@ check-tailscale-suite-pod:
             suite. Reverting the ubuntu-26.04 section to no-section-or-noble makes this FAIL, which
             is the whole point - the candy previously had no gate that could fail on the suite at
             all. opencharly/layer-tailscale#4.
-        # No plan of its own for the same reason as the box: `check run` drives the image's plan,
-        # which already carries the candy's suite assertion. What this bed ADDS is the disposable
-        # target and the full build/deploy/rebuild/cleanup sequence around it.
+        # No plan of its own: `check run` drives the image's plan, which carries the suite
+        # assertion. What this bed ADDS is the disposable target and the full
+        # build/deploy/rebuild/cleanup sequence around it.
