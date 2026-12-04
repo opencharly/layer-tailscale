@@ -47,7 +47,7 @@ The candy's `plan:` asserts the CLI at `/usr/bin/tailscale`, the daemon at
 - `charly.yml` — the `tailscale:` candy entity (the `package:` / `distro:`
   repository sections, the `plan:` steps, the `check:` assertions) and the
   embedded `tailscale-skill:` skill entity.
-- `.github/workflows/tag-on-merge.yml` — CalVer tag + `CHANGELOG/` on merge.
+- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 - `README.md` — this user overview.
 
 ## Related
